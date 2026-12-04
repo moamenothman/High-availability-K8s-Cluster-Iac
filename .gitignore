@@ -1,0 +1,17 @@
+# Terraform local data, state, and plans
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+destroy.tfplan
+
+# Generated Ansible inventory and private artifacts
+ansible/inventory/terraform.ini
+ansible/artifacts/
+
+# Local SSH keys and Python cache
+*.pem
+*.key
+__pycache__/
+*.py[cod]

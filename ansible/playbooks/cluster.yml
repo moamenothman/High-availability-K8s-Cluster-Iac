@@ -1,0 +1,143 @@
+---
+- name: Initialize the primary control plane and install CNI
+  hosts: control-plane-1
+  become: true
+  pre_tasks:
+    - name: Validate primary control-plane configuration
+      ansible.builtin.assert:
+        that:
+          - kubernetes_primary_control_plane in groups['control_plane']
+          - kubernetes_api_endpoint | length > 0
+          - kubernetes_api_endpoint is match('^[A-Za-z0-9.-]+$')
+        fail_msg: "Primary control plane or AWS NLB API endpoint is invalid."
+
+  tasks:
+    - name: Initialize cluster and ensure Calico is ready
+      ansible.builtin.include_role:
+        name: kubeadm_init
+
+    - name: Read current Kubernetes cluster membership
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - get
+          - nodes
+          - -o
+          - "jsonpath={range .items[*]}{.metadata.name}{'\\n'}{end}"
+      register: cluster_nodes
+      changed_when: false
+
+    - name: Store current cluster node names
+      ansible.builtin.set_fact:
+        kubernetes_cluster_node_names: >-
+          {{
+            cluster_nodes.stdout_lines
+            | map('trim')
+            | reject('equalto', '')
+            | list
+          }}
+
+- name: Inspect local join state on every node
+  hosts: kubernetes
+  become: true
+  tasks:
+    - name: Check local kubelet configuration
+      ansible.builtin.stat:
+        path: /etc/kubernetes/kubelet.conf
+      register: local_kubelet_conf
+
+    - name: Reject inconsistent local and cluster join state
+      ansible.builtin.assert:
+        that:
+          - >-
+            not local_kubelet_conf.stat.exists
+            or inventory_hostname in
+            hostvars[kubernetes_primary_control_plane].kubernetes_cluster_node_names
+          - >-
+            local_kubelet_conf.stat.exists
+            or inventory_hostname not in
+            hostvars[kubernetes_primary_control_plane].kubernetes_cluster_node_names
+        fail_msg: >-
+          Inconsistent join state on {{ inventory_hostname }}.
+          Local kubelet.conf and Kubernetes API membership disagree.
+          Manual investigation is required. No automatic reset will be performed.
+
+- name: Verify existing control-plane nodes and determine missing nodes
+  hosts: control-plane-1
+  become: true
+  tasks:
+    - name: Wait for every already-registered control plane to become Ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - wait
+          - --for=condition=Ready
+          - "node/{{ item }}"
+          - --timeout=10m
+      loop: "{{ groups['control_plane'] }}"
+      when: item in kubernetes_cluster_node_names
+      changed_when: false
+
+    - name: Build list of nodes missing from cluster membership
+      ansible.builtin.set_fact:
+        kubernetes_nodes_to_join: >-
+          {{
+            groups['kubernetes']
+            | difference(kubernetes_cluster_node_names)
+          }}
+
+    - name: Generate join credentials only when nodes are missing
+      ansible.builtin.include_role:
+        name: kubeadm_init
+        tasks_from: secrets.yml
+      when: kubernetes_nodes_to_join | length > 0
+
+- name: Join remaining control-plane nodes one at a time
+  hosts: control_plane
+  become: true
+  order: sorted
+  serial: 1
+  tasks:
+    - name: Join control-plane node
+      ansible.builtin.include_role:
+        name: kubeadm_join
+      vars:
+        kubeadm_join_as_control_plane: true
+      when:
+        - inventory_hostname != kubernetes_primary_control_plane
+        - inventory_hostname in hostvars[kubernetes_primary_control_plane].kubernetes_nodes_to_join
+
+- name: Join worker nodes one at a time
+  hosts: workers
+  become: true
+  order: sorted
+  serial: 1
+  tasks:
+    - name: Join worker node
+      ansible.builtin.include_role:
+        name: kubeadm_join
+      vars:
+        kubeadm_join_as_control_plane: false
+      when:
+        - inventory_hostname in hostvars[kubernetes_primary_control_plane].kubernetes_nodes_to_join
+
+- name: Validate the complete Kubernetes cluster
+  hosts: control-plane-1
+  become: true
+  tasks:
+    - name: Wait for every cluster node to become Ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - wait
+          - --for=condition=Ready
+          - node
+          - --all
+          - --timeout=10m
+      changed_when: false

@@ -1,0 +1,9 @@
+---
+- name: Prepare Kubernetes nodes
+  hosts: kubernetes
+  become: true
+  roles:
+    - common
+    - nlb_endpoint
+    - containerd
+    - kubernetes

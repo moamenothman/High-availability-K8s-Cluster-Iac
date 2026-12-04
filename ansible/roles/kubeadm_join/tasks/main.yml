@@ -1,0 +1,32 @@
+---
+- name: Join node to the Kubernetes cluster
+  ansible.builtin.command:
+    argv: >-
+      {{
+        ['kubeadm', 'join']
+        + hostvars[kubernetes_primary_control_plane].kubeadm_join_args
+        + ['--cri-socket', 'unix:///run/containerd/containerd.sock']
+        + (
+            [
+              '--control-plane',
+              '--certificate-key',
+              hostvars[kubernetes_primary_control_plane].kubeadm_certificate_key
+            ]
+            if kubeadm_join_as_control_plane | bool
+            else []
+          )
+      }}
+  no_log: true
+
+- name: Wait for joined node to become Ready
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - /etc/kubernetes/admin.conf
+      - wait
+      - --for=condition=Ready
+      - "node/{{ inventory_hostname }}"
+      - --timeout=10m
+  delegate_to: "{{ kubernetes_primary_control_plane }}"
+  changed_when: false

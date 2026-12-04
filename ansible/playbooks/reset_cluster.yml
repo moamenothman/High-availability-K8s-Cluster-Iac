@@ -1,0 +1,32 @@
+---
+- name: Safely reset Kubernetes on all cluster nodes
+  hosts: kubernetes
+  become: true
+  serial: 1
+  order: sorted
+
+  pre_tasks:
+    - name: Validate the expected HA inventory
+      ansible.builtin.assert:
+        that:
+          - groups['control_plane'] | length == 3
+          - groups['workers'] | length == 2
+          - groups['kubernetes'] | length == 5
+        fail_msg: >-
+          Inventory does not match the expected topology:
+          3 control planes and 2 workers.
+
+  roles:
+    - kubernetes_reset
+
+- name: Remove the old local administrator kubeconfig
+  hosts: control-plane-1
+  become: false
+  gather_facts: false
+
+  tasks:
+    - name: Remove stale local kubeconfig
+      ansible.builtin.file:
+        path: "{{ kubernetes_local_kubeconfig }}"
+        state: absent
+      delegate_to: localhost

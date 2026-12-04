@@ -1,0 +1,22 @@
+---
+ansible_user: ubuntu
+ansible_python_interpreter: /usr/bin/python3
+ansible_ssh_private_key_file: "{{ lookup('env', 'K8S_SSH_PRIVATE_KEY') | default(lookup('env', 'HOME') ~ '/.ssh/kubernetes-aws', true) }}"
+
+kubernetes_minor_version: "1.37"
+kubernetes_version: "v1.37.3"
+kubernetes_pod_subnet: "192.168.0.0/16"
+kubernetes_api_port: 6443
+kubernetes_api_endpoint: "{{ lookup('env', 'KUBERNETES_API_ENDPOINT') | trim }}"
+kubernetes_api_endpoint_url: "https://{{ kubernetes_api_endpoint }}:{{ kubernetes_api_port }}"
+kubernetes_local_kubeconfig: "{{ lookup('env', 'HOME') }}/.kube/kubernetes-aws/config"
+
+calico_version: "v3.33.1"
+calico_manifest_url: "https://raw.githubusercontent.com/projectcalico/calico/{{ calico_version }}/manifests/calico.yaml"
+
+# Stable primary control-plane host for all cluster operations
+kubernetes_primary_control_plane: control-plane-1
+
+# AWS NLB discovery
+aws_region: eu-north-1
+aws_nlb_name: kubernetes-aws-api-nlb

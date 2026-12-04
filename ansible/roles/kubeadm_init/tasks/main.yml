@@ -1,0 +1,99 @@
+---
+- name: Create Kubernetes configuration directory
+  ansible.builtin.file:
+    path: /etc/kubernetes
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write kubeadm configuration
+  ansible.builtin.template:
+    src: kubeadm-config.yaml.j2
+    dest: /etc/kubernetes/kubeadm-config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Initialize the first control plane
+  ansible.builtin.command:
+    argv:
+      - kubeadm
+      - init
+      - --config
+      - /etc/kubernetes/kubeadm-config.yaml
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Wait for the Kubernetes API through the configured endpoint
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - /etc/kubernetes/admin.conf
+      - get
+      - --raw=/readyz
+  register: kube_api_ready
+  retries: 30
+  delay: 10
+  until: kube_api_ready.rc == 0
+  changed_when: false
+
+- name: Install Calico CNI
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - /etc/kubernetes/admin.conf
+      - apply
+      - -f
+      - "{{ calico_manifest_url }}"
+  register: calico_apply
+  changed_when: "'created' in calico_apply.stdout or 'configured' in calico_apply.stdout"
+
+- name: Wait for Calico node DaemonSet rollout
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - /etc/kubernetes/admin.conf
+      - rollout
+      - status
+      - daemonset/calico-node
+      - -n
+      - kube-system
+      - --timeout=5m
+  changed_when: false
+
+- name: Wait for the first control-plane node to become Ready
+  ansible.builtin.command:
+    argv:
+      - kubectl
+      - --kubeconfig
+      - /etc/kubernetes/admin.conf
+      - wait
+      - --for=condition=Ready
+      - "node/{{ inventory_hostname }}"
+      - --timeout=5m
+  changed_when: false
+
+- name: Create local kubeconfig directory
+  ansible.builtin.file:
+    path: "{{ kubernetes_local_kubeconfig | dirname }}"
+    state: directory
+    mode: "0700"
+  delegate_to: localhost
+  become: false
+
+- name: Fetch cluster administrator kubeconfig
+  ansible.builtin.fetch:
+    src: /etc/kubernetes/admin.conf
+    dest: "{{ kubernetes_local_kubeconfig }}"
+    flat: true
+
+- name: Restrict local kubeconfig permissions
+  ansible.builtin.file:
+    path: "{{ kubernetes_local_kubeconfig }}"
+    mode: "0600"
+  delegate_to: localhost
+  become: false

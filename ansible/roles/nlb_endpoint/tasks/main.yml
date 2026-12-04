@@ -1,0 +1,50 @@
+---
+- name: Discover AWS NLB private IP addresses
+  ansible.builtin.command:
+    argv:
+      - aws
+      - ec2
+      - describe-network-interfaces
+      - --region
+      - "{{ aws_region }}"
+      - --filters
+      - "Name=description,Values=ELB net/{{ aws_nlb_name }}/*"
+      - --query
+      - "NetworkInterfaces[*].PrivateIpAddress"
+      - --output
+      - json
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: nlb_discovery
+  changed_when: false
+
+- name: Store discovered NLB addresses on Ansible controller
+  ansible.builtin.set_fact:
+    nlb_private_ips: "{{ nlb_discovery.stdout | from_json }}"
+  delegate_to: localhost
+  delegate_facts: true
+  become: false
+  run_once: true
+
+- name: Validate NLB address discovery
+  ansible.builtin.assert:
+    that:
+      - hostvars['localhost'].nlb_private_ips | length >= 3
+      - hostvars['localhost'].nlb_private_ips | unique | length == hostvars['localhost'].nlb_private_ips | length
+    fail_msg: >-
+      Expected at least three unique NLB private IP addresses.
+      Check AWS credentials, region, NLB name, and availability zones.
+  run_once: true
+
+- name: Manage private NLB DNS resolution on every Kubernetes node
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} ANSIBLE MANAGED KUBERNETES NLB"
+    block: |
+      {% for ip in hostvars['localhost'].nlb_private_ips %}
+      {{ ip }} {{ kubernetes_api_endpoint }}
+      {% endfor %}
+    owner: root
+    group: root
+    mode: "0644"

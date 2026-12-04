@@ -1,0 +1,158 @@
+---
+- name: Inspect existing Kubernetes state
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/kubernetes/admin.conf
+    - /etc/kubernetes/kubelet.conf
+    - /etc/kubernetes/manifests/kube-apiserver.yaml
+    - /etc/kubernetes/pki/ca.crt
+    - /var/lib/etcd/member
+    - /etc/kubernetes
+    - /etc/cni/net.d
+    - /var/lib/cni
+    - /var/lib/calico
+    - /var/lib/etcd
+  register: kubernetes_reset_state
+
+- name: Determine whether kubeadm reset is required
+  ansible.builtin.set_fact:
+    kubeadm_reset_required: >-
+      {{
+        kubernetes_reset_state.results[0:5]
+        | selectattr('stat.exists')
+        | list
+        | length > 0
+      }}
+
+- name: Determine whether Kubernetes cleanup is required
+  ansible.builtin.set_fact:
+    kubernetes_cleanup_required: >-
+      {{
+        kubernetes_reset_state.results
+        | selectattr('stat.exists')
+        | list
+        | length > 0
+      }}
+
+- name: Stop kubelet when Kubernetes state exists
+  ansible.builtin.service:
+    name: kubelet
+    state: stopped
+  when: kubernetes_cleanup_required
+
+- name: Reset kubeadm state when present
+  ansible.builtin.command:
+    argv:
+      - kubeadm
+      - reset
+      - --force
+      - --cri-socket
+      - unix:///run/containerd/containerd.sock
+  when: kubeadm_reset_required
+  changed_when: true
+
+- name: Remove Kubernetes and CNI configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/kubernetes
+    - /etc/cni/net.d
+    - /var/lib/cni
+    - /var/lib/calico
+
+- name: Remove local etcd data from control-plane nodes
+  ansible.builtin.file:
+    path: /var/lib/etcd
+    state: absent
+  when: inventory_hostname in groups['control_plane']
+
+- name: Verify Kubernetes configuration was removed
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/kubernetes
+    - /var/lib/cni
+    - /var/lib/calico
+  register: kubernetes_cleanup_verification
+
+- name: Assert Kubernetes cleanup completed
+  ansible.builtin.assert:
+    that:
+      - >-
+        kubernetes_cleanup_verification.results
+        | selectattr('stat.exists')
+        | list
+        | length == 0
+    fail_msg: "Kubernetes cleanup is incomplete on {{ inventory_hostname }}."
+
+- name: Inspect remaining CNI configuration entries
+  ansible.builtin.find:
+    paths: /etc/cni/net.d
+    recurse: true
+    hidden: true
+    file_type: any
+  register: cni_config_entries
+
+- name: Assert no CNI configuration remains
+  ansible.builtin.assert:
+    that:
+      - cni_config_entries.matched | int == 0
+    fail_msg: "CNI configuration files remain on {{ inventory_hostname }}."
+
+- name: Remove stale Kubernetes netfilter rules
+  ansible.builtin.shell: |
+    set -eu
+    changed=0
+
+    while iptables -t filter -C INPUT -j KUBE-FIREWALL 2>/dev/null; do
+      iptables -t filter -D INPUT -j KUBE-FIREWALL
+      echo "Removed KUBE-FIREWALL jump from INPUT"
+      changed=1
+    done
+
+    while iptables -t filter -C OUTPUT -j KUBE-FIREWALL 2>/dev/null; do
+      iptables -t filter -D OUTPUT -j KUBE-FIREWALL
+      echo "Removed KUBE-FIREWALL jump from OUTPUT"
+      changed=1
+    done
+
+    remove_chain() {
+      binary="$1"
+      table="$2"
+      chain="$3"
+
+      if "$binary" -t "$table" -nL "$chain" >/dev/null 2>&1; then
+        "$binary" -t "$table" -F "$chain"
+        "$binary" -t "$table" -X "$chain"
+        echo "Removed $binary table=$table chain=$chain"
+        changed=1
+      fi
+    }
+
+    remove_chain iptables filter KUBE-FIREWALL
+    remove_chain iptables filter KUBE-KUBELET-CANARY
+    remove_chain iptables nat KUBE-KUBELET-CANARY
+    remove_chain iptables mangle KUBE-KUBELET-CANARY
+    remove_chain iptables mangle KUBE-IPTABLES-HINT
+    remove_chain ip6tables filter KUBE-KUBELET-CANARY
+
+    if [ "$changed" -eq 0 ]; then
+      echo "No stale Kubernetes netfilter rules found"
+    fi
+  register: netfilter_cleanup
+  changed_when: "'Removed ' in netfilter_cleanup.stdout"
+
+- name: Verify local etcd data was removed from control-plane nodes
+  ansible.builtin.stat:
+    path: /var/lib/etcd
+  register: etcd_cleanup_verification
+  when: inventory_hostname in groups['control_plane']
+
+- name: Assert local etcd data was removed
+  ansible.builtin.assert:
+    that:
+      - not etcd_cleanup_verification.stat.exists
+    fail_msg: "Local etcd data still exists on {{ inventory_hostname }}."
+  when: inventory_hostname in groups['control_plane']

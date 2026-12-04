@@ -1,0 +1,58 @@
+---
+- name: Initialize the first control plane and install the CNI
+  hosts: control_plane
+  become: true
+  pre_tasks:
+    - name: Validate AWS NLB API endpoint
+      ansible.builtin.assert:
+        that:
+          - kubernetes_api_endpoint | length > 0
+          - kubernetes_api_endpoint is match('^[A-Za-z0-9.-]+$')
+        fail_msg: "Set KUBERNETES_API_ENDPOINT to the AWS NLB DNS name before running this playbook."
+      run_once: true
+
+  tasks:
+    - name: Initialize cluster
+      ansible.builtin.include_role:
+        name: kubeadm_init
+      run_once: true
+
+- name: Join the remaining control-plane nodes one at a time
+  hosts: control_plane
+  become: true
+  serial: 1
+  tasks:
+    - name: Join node to cluster
+      ansible.builtin.include_role:
+        name: kubeadm_join
+      vars:
+        kubeadm_join_as_control_plane: true
+      when: inventory_hostname != groups['control_plane'][0]
+
+- name: Join worker nodes
+  hosts: workers
+  become: true
+  tasks:
+    - name: Join node to cluster
+      ansible.builtin.include_role:
+        name: kubeadm_join
+      vars:
+        kubeadm_join_as_control_plane: false
+
+- name: Validate cluster nodes
+  hosts: control_plane
+  become: true
+  tasks:
+    - name: Wait for every node to become Ready
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - --kubeconfig
+          - /etc/kubernetes/admin.conf
+          - wait
+          - --for=condition=Ready
+          - node
+          - --all
+          - --timeout=10m
+      changed_when: false
+      run_once: true

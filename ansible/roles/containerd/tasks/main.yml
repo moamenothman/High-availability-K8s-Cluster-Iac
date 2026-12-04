@@ -1,0 +1,80 @@
+---
+- name: Install containerd
+  ansible.builtin.apt:
+    name: containerd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure containerd configuration directory exists
+  ansible.builtin.file:
+    path: /etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create default containerd configuration if absent
+  ansible.builtin.shell: containerd config default > /etc/containerd/config.toml
+  args:
+    creates: /etc/containerd/config.toml
+
+- name: Check containerd Runc options section
+  ansible.builtin.command:
+    argv:
+      - grep
+      - -Eq
+      - '^\s*\[plugins\.[\"'']io\.containerd\.cri\.v1\.runtime[\"'']\.containerd\.runtimes\.runc\.options\]'
+      - /etc/containerd/config.toml
+  changed_when: false
+
+- name: Remove previous Ansible-managed Runc config block
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: '(?ms)^[ \t]*# BEGIN ANSIBLE MANAGED RUNC CGROUP CONFIG\r?\n.*?^[ \t]*# END ANSIBLE MANAGED RUNC CGROUP CONFIG\r?\n?'
+    replace: ''
+
+- name: Enable systemd cgroups in the Runc options section
+  ansible.builtin.replace:
+    path: /etc/containerd/config.toml
+    regexp: '(?ms)(^[ \t]*\[plugins\.[\"'']io\.containerd\.cri\.v1\.runtime[\"'']\.containerd\.runtimes\.runc\.options\][ \t]*\n(?:(?!^[ \t]*\[).)*?^[ \t]*SystemdCgroup[ \t]*=[ \t]*)[^#\r\n]+'
+    replace: '\1true'
+  notify: Restart containerd
+
+- name: Validate containerd TOML and CRI configuration
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import tomllib
+        from pathlib import Path
+
+        config = tomllib.loads(
+            Path("/etc/containerd/config.toml").read_text()
+        )
+
+        assert "cri" not in config.get("disabled_plugins", []), (
+            "CRI plugin is disabled"
+        )
+
+        options = (
+            config["plugins"]["io.containerd.cri.v1.runtime"]
+            ["containerd"]["runtimes"]["runc"]["options"]
+        )
+
+        assert options.get("SystemdCgroup") is True, (
+            "SystemdCgroup is not enabled for Runc"
+        )
+
+        print("TOML valid; CRI enabled; Runc uses systemd cgroups")
+  changed_when: false
+
+- name: Enable and start containerd
+  ansible.builtin.service:
+    name: containerd
+    state: started
+    enabled: true
+
+- name: Apply containerd configuration before Kubernetes setup
+  ansible.builtin.meta: flush_handlers
