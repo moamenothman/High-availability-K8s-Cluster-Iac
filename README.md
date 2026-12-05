@@ -47,8 +47,7 @@ The infrastructure is deployed across three Availability Zones in the AWS `eu-no
 
 ### Architecture Diagram
 
-![HA](screenshots\High-Availability Kubernetes on AWS.png".png)
-
+![HA](screenshots/High-Availability-Kubernetes-on-AWS.png)
 
 ## Technology Stack
 
