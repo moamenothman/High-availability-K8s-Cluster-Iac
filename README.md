@@ -450,7 +450,7 @@ Potential future enhancements include:
 
 ![Ansible Cluster Playbook](screenshots/running-playbook-cluster.png)
 
-### 
+### deploy cluster script running
 
 ![deploy cluster script running](screenshots/deploy-cluster.png)
 
