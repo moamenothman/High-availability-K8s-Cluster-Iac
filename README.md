@@ -23,7 +23,6 @@ The entire provisioning workflow is automated through a deployment script that o
 The project focuses on infrastructure automation, Kubernetes cluster administration, repeatable deployments, and high-availability architecture fundamentals.
 
 ## Architecture
-
 ### AWS Infrastructure
 
 The infrastructure is deployed across three Availability Zones in the AWS `eu-north-1` region.
@@ -48,47 +47,8 @@ The infrastructure is deployed across three Availability Zones in the AWS `eu-no
 
 ### Architecture Diagram
 
-```mermaid
-flowchart TB
-    Admin[Administrator / kubectl]
+![HA](screenshots\High-Availability Kubernetes on AWS.png".png)
 
-    subgraph AWS["AWS - eu-north-1"]
-        IGW[Internet Gateway]
-
-        subgraph VPC["VPC - 10.1.0.0/16"]
-            NLB["Network Load Balancer<br/>TCP :6443"]
-
-            subgraph AZ1["Availability Zone 1"]
-                CP1["Control Plane 1<br/>API Server + etcd"]
-                W1["Worker 1"]
-            end
-
-            subgraph AZ2["Availability Zone 2"]
-                CP2["Control Plane 2<br/>API Server + etcd"]
-                W2["Worker 2"]
-            end
-
-            subgraph AZ3["Availability Zone 3"]
-                CP3["Control Plane 3<br/>API Server + etcd"]
-            end
-        end
-    end
-
-    Admin --> NLB
-    IGW --> NLB
-    NLB --> CP1
-    NLB --> CP2
-    NLB --> CP3
-
-    CP1 <-->|Cluster communication| CP2
-    CP2 <-->|Cluster communication| CP3
-    CP1 <-->|Cluster communication| CP3
-
-    CP1 --> W1
-    CP1 --> W2
-```
-
-*Conceptual architecture diagram. Actual subnet and instance placement is defined by the Terraform configuration.*
 
 ## Technology Stack
 
@@ -259,7 +219,7 @@ The `deploy-cluster.sh` script orchestrates the complete deployment process.
 ```mermaid
 flowchart TD
     A["Start Deployment"] --> B["Check Prerequisites"]
-    B --> C["Terraform Init"]
+    B --> C["Terraform ![Ansible Prepare Playbook](screenshots/running-playbook-prepare.png)"]
     C --> D["Terraform Plan"]
     D --> E{"Manual Approval"}
     E -->|Cancelled| X["Stop"]
