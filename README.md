@@ -365,17 +365,21 @@ The deployment script generates a project-specific kubeconfig at:
 ~/.kube/kubernetes-aws/config
 ```
 
-Update the kubeconfig endpoint when required:
+Update Kubeconfig and Set Default Context:
 
 ```bash
 ./scripts/update-kubeconfig.sh
 ```
+> **Warning:** This script changes your global default Kubernetes context to the project cluster.
+>
+> **Purpose:** Updates the NLB API endpoint, merges the project kubeconfig, and allows you to use `kubectl` without specifying `--kubeconfig` each time.
 
-Use the project kubeconfig explicitly:
+Use the project kubeconfig explicitly for the current terminal session only:
 
 ```bash
 export KUBECONFIG="$HOME/.kube/kubernetes-aws/config"
 ```
+This does not change your global default context or affect other terminal sessions.
 
 Verify the cluster:
 
