@@ -217,8 +217,6 @@ Additional infrastructure considerations:
 - Kubernetes API access restricted through the configured administrator CIDR and VPC rules.
 - No hardcoded AWS access keys in Terraform provider configuration.
 
-**Security note:** The current cluster node Security Group allows all protocols and ports between cluster nodes. This simplifies internal Kubernetes communication but should be reviewed and narrowed for stricter production security requirements.
-
 ## Ansible Automation
 
 Ansible handles operating system preparation and Kubernetes cluster configuration.
