@@ -442,13 +442,17 @@ Potential future enhancements include:
 
 ## Screenshots
 
-### Ansible Node Preparation
+### Ansible Node Prepare Playbook Running
 
 ![Ansible Prepare Playbook](screenshots/running-playbook-prepare.png)
 
-### Kubernetes Cluster Bootstrap
+### Kubernetes Cluster Playbook Running
 
 ![Ansible Cluster Playbook](screenshots/running-playbook-cluster.png)
+
+### 
+
+![deploy cluster script running](screenshots/deploy-cluster.png)
 
 ## Author
 
