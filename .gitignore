@@ -15,3 +15,22 @@ ansible/artifacts/
 *.key
 __pycache__/
 *.py[cod]
+
+# Terraform local state and plans
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+destroy.tfplan
+.terraform/
+
+# Local Terraform configuration
+terraform.tfvars
+**/terraform.tfvars
+
+# SSH private keys
+*.pem
+*.key
+
+# Local generated inventory
+ansible/inventory/terraform.ini
