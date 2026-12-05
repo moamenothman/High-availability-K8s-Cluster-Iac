@@ -38,8 +38,8 @@ The infrastructure is deployed across three Availability Zones in the AWS `eu-no
 
 ### Kubernetes Architecture
 
-- 3 Control Plane nodes
-- 2 Worker nodes
+- 3 Control Plane nodes in 3 Availability Zones
+- 2 Worker nodes in 2 Availability Zones
 - kubeadm-based cluster initialization and node joining
 - Containerd as the container runtime
 - Calico as the Container Network Interface (CNI)
