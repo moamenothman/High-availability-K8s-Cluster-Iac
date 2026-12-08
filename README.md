@@ -218,7 +218,7 @@ The `deploy-cluster.sh` script orchestrates the complete deployment process.
 ```mermaid
 flowchart TD
     A["Start Deployment"] --> B["Check Prerequisites"]
-    B --> C["Terraform ![Ansible Prepare Playbook](screenshots/running-playbook-prepare.png)"]
+    B --> C["Terraform init"]
     C --> D["Terraform Plan"]
     D --> E{"Manual Approval"}
     E -->|Cancelled| X["Stop"]
