@@ -468,19 +468,11 @@ the Kubernetes API readiness check during the control-plane failure test.
 
 ![API Readiness After Stopping Control Plane 1](screenshots/kubernetes-api-readiness-after-stopping-cp1.png)
 
-#### Multiple Control Plane Failures
+#### Multiple Control Plane Failures and Recovery
 
 the AWS console state with two control-plane instances stopped.
 
 ![Two Stopped Control Planes](screenshots/2-stopped-control-planes(aws-dashboard).png)
-
-#### Network Load Balancer Target Health
-
-Shows the health status of the control-plane targets registered with the AWS Network Load Balancer.
-
-![NLB Target Group Health](screenshots/NLB-Target-Group-Health(aws-dashboard).png)
-
-### Recovery Testing
 
 #### Restarting Control Plane Instances
 
@@ -493,6 +485,10 @@ Shows the process of starting the stopped control-plane instances again.
 Shows the Kubernetes cluster state after restarting the control-plane instances.
 
 ![Cluster Recovery](screenshots/recovery-after-starting-the-2-cps.png)
+
+#### Network Load Balancer Target Health
+
+![NLB Target Group Health](screenshots/NLB-Target-Group-Health(aws-dashboard).png)
 
 ## Author
 
