@@ -107,8 +107,6 @@ The infrastructure is deployed across three Availability Zones in the AWS `eu-no
 │       └── load-balancer/
 │
 └── screenshots/
-    ├── running-playbook-prepare.png
-    └── running-playbook-cluster.png
 ```
 
 ## Terraform Infrastructure
