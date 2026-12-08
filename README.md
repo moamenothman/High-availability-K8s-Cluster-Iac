@@ -418,45 +418,87 @@ Potential future enhancements include:
 ![deploy cluster script running](screenshots/deploy-cluster.png)
 
 
-### AWS Infrastructure Screenshots
+### AWS Infrastructure
 
-The following screenshots document the AWS infrastructure deployment across three Availability Zones.
+#### AWS Resources Overview
 
-![AWS Infrastructure](screenshots/aws-dashboard(running-instances-and-loadbalancer).png)
+Shows the deployed EC2 instances and Network Load Balancer.
+
+![AWS Resources Overview](screenshots/aws-dashboard(running-instances-and-loadbalancer).png)
+
+#### Five Kubernetes EC2 Instances
+
+Shows the five EC2 instances provisioned for the Kubernetes cluster.
 
 ![Five EC2 Instances](screenshots/5-ec2s-running(aws-dahboard).png)
 
-![Subnets Across Three Availability Zones - Part 1](screenshots/3-subnets-in-3-azs(aws-dashboard)part1.png)
+#### Subnet Distribution Across Availability Zones
 
-![Subnets Across Three Availability Zones - Part 2](screenshots/3-subnets-in-3-azs(aws-dashboard)part2.png)
+Shows the first part of the subnet distribution across three Availability Zones.
+
+![Subnet Distribution - Part 1](screenshots/3-subnets-in-3-azs(aws-dashboard)part1.png)
+
+Shows the remaining subnet and Availability Zone configuration.
+
+![Subnet Distribution - Part 2](screenshots/3-subnets-in-3-azs(aws-dashboard)part2.png)
 
 ### Baseline Cluster Status
 
-These screenshots show the Kubernetes system workloads and etcd pods during cluster operation.
+#### Kubernetes System Workloads
+
+Shows the Kubernetes system pods running in the cluster.
 
 ![Kubernetes System Pods](screenshots/kube-system-running-pods.png)
+
+#### etcd Pod Status
+
+Shows the three etcd pods associated with the control-plane nodes.
 
 ![etcd Pods](screenshots/3-etcd-running-pods.png)
 
 ### Control Plane Failure Testing
 
-These screenshots document control-plane failure scenarios and the observed Kubernetes API and load balancer status.
+#### Single Control Plane Failure
+
+Shows the AWS console state after stopping a control-plane instance.
 
 ![Stopped Control Plane](screenshots/stopped-control-plane(aws-dashboard).png)
 
+#### Multiple Control Plane Failures
+
+Shows the AWS console state with two control-plane instances stopped.
+
 ![Two Stopped Control Planes](screenshots/2-stopped-control-planes(aws-dashboard).png)
+
+#### Kubernetes Node Status During Failure
+
+Shows the Kubernetes node status after stopping the first control-plane instance.
 
 ![Nodes After Stopping Control Plane 1](screenshots/get-nodes-after-stopping-cp1.png)
 
+#### Kubernetes API Readiness During Failure
+
+Shows the Kubernetes API readiness check during the control-plane failure test.
+
 ![API Readiness After Stopping Control Plane 1](screenshots/kubernetes-api-readiness-after-stopping-cp1.png)
+
+#### Network Load Balancer Target Health
+
+Shows the health status of the control-plane targets registered with the AWS Network Load Balancer.
 
 ![NLB Target Group Health](screenshots/NLB-Target-Group-Health(aws-dashboard).png)
 
 ### Recovery Testing
 
-These screenshots document the control-plane restart process and subsequent cluster recovery.
+#### Restarting Control Plane Instances
 
-![Restarting Control Plane Instances](screenshots/initializing-the-2-cps-again(aws-dashboard).png)
+Shows the process of starting the stopped control-plane instances again.
+
+![Restarting Control Planes](screenshots/initializing-the-2-cps-again(aws-dashboard).png)
+
+#### Cluster Recovery
+
+Shows the Kubernetes cluster state after restarting the control-plane instances.
 
 ![Cluster Recovery](screenshots/recovery-after-starting-the-2-cps.png)
 
