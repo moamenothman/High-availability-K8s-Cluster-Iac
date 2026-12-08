@@ -476,13 +476,9 @@ the AWS console state with two control-plane instances stopped.
 
 #### Restarting Control Plane Instances
 
-Shows the process of starting the stopped control-plane instances again.
-
 ![Restarting Control Planes](screenshots/initializing-the-2-cps-again(aws-dashboard).png)
 
 #### Cluster Recovery
-
-Shows the Kubernetes cluster state after restarting the control-plane instances.
 
 ![Cluster Recovery](screenshots/recovery-after-starting-the-2-cps.png)
 
@@ -492,7 +488,7 @@ Shows the Kubernetes cluster state after restarting the control-plane instances.
 
 ## Author
 
-**Mo'men Mohamed Mahmoud Othman**
+**Mo'men Othman**
 
 - GitHub: [@moamenothman](https://github.com/moamenothman)
 - Project Repository: [High-availability-K8s-Cluster-Iac](https://github.com/moamenothman/High-availability-K8s-Cluster-Iac)
