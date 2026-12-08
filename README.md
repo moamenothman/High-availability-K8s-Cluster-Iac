@@ -456,23 +456,23 @@ the three etcd pods associated with the control-plane nodes.
 
 ![Stopped Control Plane](screenshots/stopped-control-plane(aws-dashboard).png)
 
-#### Multiple Control Plane Failures
-
-Shows the AWS console state with two control-plane instances stopped.
-
-![Two Stopped Control Planes](screenshots/2-stopped-control-planes(aws-dashboard).png)
-
 #### Kubernetes Node Status During Failure
 
-Shows the Kubernetes node status after stopping the first control-plane instance.
+the Kubernetes node status after stopping the first control-plane instance.
 
 ![Nodes After Stopping Control Plane 1](screenshots/get-nodes-after-stopping-cp1.png)
 
 #### Kubernetes API Readiness During Failure
 
-Shows the Kubernetes API readiness check during the control-plane failure test.
+the Kubernetes API readiness check during the control-plane failure test.
 
 ![API Readiness After Stopping Control Plane 1](screenshots/kubernetes-api-readiness-after-stopping-cp1.png)
+
+#### Multiple Control Plane Failures
+
+the AWS console state with two control-plane instances stopped.
+
+![Two Stopped Control Planes](screenshots/2-stopped-control-planes(aws-dashboard).png)
 
 #### Network Load Balancer Target Health
 
