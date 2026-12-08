@@ -422,23 +422,17 @@ Potential future enhancements include:
 
 #### AWS Resources Overview
 
-Shows the deployed EC2 instances and Network Load Balancer.
+the deployed EC2 instances and Network Load Balancer.
 
 ![AWS Resources Overview](screenshots/aws-dashboard(running-instances-and-loadbalancer).png)
 
 #### Five Kubernetes EC2 Instances
 
-Shows the five EC2 instances provisioned for the Kubernetes cluster.
-
 ![Five EC2 Instances](screenshots/5-ec2s-running(aws-dahboard).png)
 
 #### Subnet Distribution Across Availability Zones
 
-Shows the first part of the subnet distribution across three Availability Zones.
-
 ![Subnet Distribution - Part 1](screenshots/3-subnets-in-3-azs(aws-dashboard)part1.png)
-
-Shows the remaining subnet and Availability Zone configuration.
 
 ![Subnet Distribution - Part 2](screenshots/3-subnets-in-3-azs(aws-dashboard)part2.png)
 
@@ -446,21 +440,19 @@ Shows the remaining subnet and Availability Zone configuration.
 
 #### Kubernetes System Workloads
 
-Shows the Kubernetes system pods running in the cluster.
+the Kubernetes system pods running in the cluster.
 
 ![Kubernetes System Pods](screenshots/kube-system-running-pods.png)
 
 #### etcd Pod Status
 
-Shows the three etcd pods associated with the control-plane nodes.
+the three etcd pods associated with the control-plane nodes.
 
 ![etcd Pods](screenshots/3-etcd-running-pods.png)
 
 ### Control Plane Failure Testing
 
 #### Single Control Plane Failure
-
-Shows the AWS console state after stopping a control-plane instance.
 
 ![Stopped Control Plane](screenshots/stopped-control-plane(aws-dashboard).png)
 
